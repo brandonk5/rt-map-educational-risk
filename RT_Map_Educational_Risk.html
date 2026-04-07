@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'/>
+<title>RT Map_Educational Risk</title>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'/>
+<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'/>
+<style>
+html,body{height:100%;margin:0;font-family:Arial}
+#wrap{display:flex;height:100%}
+#map{flex:1}
+#sidebar{width:420px;max-width:40%;overflow:auto;border-left:1px solid #ddd;padding:14px}
+h1{font-size:16px;margin:0 0 8px}
+.sub{font-size:12px;color:#666;margin-bottom:10px}
+.pill{background:#eef3ff;border-radius:10px;padding:2px 6px;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border-bottom:1px solid #eee;padding:6px}
+th{background:#fafafa;position:sticky;top:0}
+</style>
+</head>
+<body>
+<div id='wrap'>
+<div id='map'></div>
+<div id='sidebar'>
+<h1>RT Map_Educational Risk</h1>
+<div class='sub'>Run date: April 07, 2026 • Radius: <span class='pill'>10 miles</span></div>
+<table id='tbl'><thead><tr><th>#</th><th>Location</th><th>WF</th><th>TIV ≤10mi</th></tr></thead><tbody></tbody></table>
+</div></div>
+<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<script>
+const RADIUS_MILES = 10;
+const RADIUS_METERS = RADIUS_MILES*1609.344;
+const locations = [{"id": 1, "name": "Bentley School", "address": "1 Hiller Drive, Oakland, CA, 94618", "lat": 37.853093, "lon": -122.233619, "tiv": 21389998.0, "wf": 79}, {"id": 2, "name": "Chartwell School", "address": "2511 Numa Watson Road, Seaside, CA, 93955", "lat": 36.636408, "lon": -121.803019, "tiv": 16096600.0, "wf": 62}, {"id": 3, "name": "Crane Country Day School", "address": "1795 San Leandro Lane, Santa Barbara, CA, 93108", "lat": 34.4248402, "lon": -119.6198023, "tiv": 35912745.0, "wf": 32}, {"id": 4, "name": "Dunn School", "address": "2555 WEST HIGHWAY 154, Los Olivos, CA, 93441", "lat": 34.65708, "lon": -120.102069, "tiv": 76034168.00000001, "wf": 50}, {"id": 5, "name": "Idyllwild Arts Foundation", "address": "52500 Temecula Rd., Idyllwild, CA, 92549", "lat": 33.733905, "lon": -116.746929, "tiv": 102508868.55196896, "wf": 100}, {"id": 6, "name": "IOTA Community Schools", "address": "4088 Ross Road, Memphis, TN, 38115", "lat": 35.0369987, "lon": -89.8394477, "tiv": 45784318.81, "wf": null}, {"id": 7, "name": "Midland School Corporation", "address": "5100 Figueroa Mountain Rd., Los Olivos, CA, 93441", "lat": 34.732054, "lon": -120.087304, "tiv": 17982950.0, "wf": 66}, {"id": 8, "name": "Robert Louis Stevenson School - Carmel", "address": "24800 Dolores Street, Carmel, CA, 93953", "lat": 36.562801, "lon": -121.923386, "tiv": 18343483.0, "wf": 71}, {"id": 9, "name": "Western Christian Schools, Inc. - Claremont Campus", "address": "3105 Padua Avenue, Claremont, CA, 91711", "lat": 34.12622, "lon": -117.698984, "tiv": 20384547.3856, "wf": 77}, {"id": 10, "name": "Westland School, Inc.", "address": "16200 Mulholland Drive, Los Angeles, CA, 90049", "lat": 34.12957, "lon": -118.48619, "tiv": 6666753.0, "wf": 69}, {"id": 11, "name": "Woodside Priory School/Benedictine Fathers of the Priory, Inc.", "address": "302 Portola Road, Portola Valley, CA, 94028", "lat": 37.376023, "lon": -122.21271, "tiv": 100148863.0, "wf": 36}, {"id": 12, "name": "York School", "address": "9501 York Road, Monterey, CA, 93940", "lat": 36.57479, "lon": -121.804283, "tiv": 29672605.0, "wf": 69}, {"id": 13, "name": "Viewpoint Educational Foundation, Inc.", "address": "23620 MULHOLLAND HIGHWAY, Calabasas, CA, 91302", "lat": 34.13664296, "lon": -118.6425587, "tiv": 124075707.0, "wf": 82}];
+
+function havMiles(a,b,c,d){const R=3958.7613;const toRad=x=>x*Math.PI/180;const dLat=toRad(c-a),dLon=toRad(d-b);const A=Math.sin(dLat/2)**2+Math.cos(toRad(a))*Math.cos(toRad(c))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(A),Math.sqrt(1-A));}
+function fmt(x){return x?x.toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0}):'—'}
+
+const map=L.map('map');
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+const bounds=[];
+
+// Precompute sums
+const sums={};
+for (const a of locations){let s=0;for (const b of locations){if(havMiles(a.lat,a.lon,b.lat,b.lon)<=10)s+=b.tiv;}sums[a.id]=s;}
+
+for (const loc of locations){
+ const m=L.marker([loc.lat,loc.lon]).addTo(map);
+ L.circle([loc.lat,loc.lon],{radius:RADIUS_METERS,fillOpacity:0.08}).addTo(map);
+ m.bindPopup(`<b>#${loc.id} ${loc.name}</b><br/>WF Score: ${loc.wf ?? '—'}<br/>TIV ≤10mi: <b>${fmt(sums[loc.id])}</b>`);
+ bounds.push([loc.lat,loc.lon]);
+}
+map.fitBounds(bounds);
+
+const tbody=document.querySelector('#tbl tbody');
+for (const loc of locations){const tr=document.createElement('tr');tr.innerHTML=`<td>${loc.id}</td><td>${loc.name}</td><td>${loc.wf ?? '—'}</td><td>${fmt(sums[loc.id])}</td>`;tbody.appendChild(tr);}
+</script>
+</body></html>
